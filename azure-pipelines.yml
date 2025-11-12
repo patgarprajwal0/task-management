@@ -20,7 +20,7 @@ pr:
       - develop
 
 pool:
-  vmImage: 'ubuntu-latest'
+  name: pool1
 
 variables:
   pythonVersion: '3.11'
@@ -32,10 +32,10 @@ stages:
       - job: UnitTests
         displayName: 'Run Unit Tests'
         steps:
-          - task: UsePythonVersion@0
-            inputs:
-              versionSpec: '$(pythonVersion)'
-            displayName: 'Use Python $(pythonVersion)'
+          - script: |
+              python --version
+              python -m pip --version
+            displayName: 'Check Python and pip versions'
           
           - script: |
               python -m pip install --upgrade pip
@@ -50,10 +50,10 @@ stages:
       - job: IntegrationTests
         displayName: 'Run Integration Tests'
         steps:
-          - task: UsePythonVersion@0
-            inputs:
-              versionSpec: '$(pythonVersion)'
-            displayName: 'Use Python $(pythonVersion)'
+          - script: |
+              python --version
+              python -m pip --version
+            displayName: 'Check Python and pip versions'
           
           - script: |
               python -m pip install --upgrade pip
@@ -68,10 +68,10 @@ stages:
       - job: AllTests
         displayName: 'Run All Tests with Coverage'
         steps:
-          - task: UsePythonVersion@0
-            inputs:
-              versionSpec: '$(pythonVersion)'
-            displayName: 'Use Python $(pythonVersion)'
+          - script: |
+              python --version
+              python -m pip --version
+            displayName: 'Check Python and pip versions'
           
           - script: |
               python -m pip install --upgrade pip
