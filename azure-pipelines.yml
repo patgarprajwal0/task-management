@@ -1,0 +1,100 @@
+# Azure Pipeline Configuration
+# This pipeline will run tests on every push and pull request
+
+trigger:
+  branches:
+    include:
+      - main
+      - master
+      - develop
+  paths:
+    exclude:
+      - README.md
+      - .gitignore
+
+pr:
+  branches:
+    include:
+      - main
+      - master
+      - develop
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+variables:
+  pythonVersion: '3.11'
+
+stages:
+  - stage: Test
+    displayName: 'Run Tests'
+    jobs:
+      - job: UnitTests
+        displayName: 'Run Unit Tests'
+        steps:
+          - task: UsePythonVersion@0
+            inputs:
+              versionSpec: '$(pythonVersion)'
+            displayName: 'Use Python $(pythonVersion)'
+          
+          - script: |
+              python -m pip install --upgrade pip
+              pip install -r requirements.txt
+            displayName: 'Install dependencies'
+          
+          - script: |
+              python -m pytest tests/test_unit.py -v --tb=short
+            displayName: 'Run Unit Tests'
+            continueOnError: false
+      
+      - job: IntegrationTests
+        displayName: 'Run Integration Tests'
+        steps:
+          - task: UsePythonVersion@0
+            inputs:
+              versionSpec: '$(pythonVersion)'
+            displayName: 'Use Python $(pythonVersion)'
+          
+          - script: |
+              python -m pip install --upgrade pip
+              pip install -r requirements.txt
+            displayName: 'Install dependencies'
+          
+          - script: |
+              python -m pytest tests/test_integration.py -v --tb=short
+            displayName: 'Run Integration Tests'
+            continueOnError: false
+      
+      - job: AllTests
+        displayName: 'Run All Tests with Coverage'
+        steps:
+          - task: UsePythonVersion@0
+            inputs:
+              versionSpec: '$(pythonVersion)'
+            displayName: 'Use Python $(pythonVersion)'
+          
+          - script: |
+              python -m pip install --upgrade pip
+              pip install -r requirements.txt
+            displayName: 'Install dependencies'
+          
+          - script: |
+              python -m pip install pytest-html pytest-xdist
+              python -m pytest tests/ -v --tb=short --cov=app --cov-report=term-missing --cov-report=xml --junitxml=test-results.xml
+            displayName: 'Run All Tests with Coverage'
+            continueOnError: false
+          
+          - task: PublishTestResults@2
+            condition: succeededOrFailed()
+            inputs:
+              testResultsFiles: 'test-results.xml'
+              testRunTitle: 'Publish test results for Python $(pythonVersion)'
+            displayName: 'Publish Test Results'
+          
+          - task: PublishCodeCoverageResults@1
+            condition: succeededOrFailed()
+            inputs:
+              codeCoverageTool: 'Cobertura'
+              summaryFileLocation: '$(System.DefaultWorkingDirectory)/coverage.xml'
+            displayName: 'Publish Code Coverage'
+
